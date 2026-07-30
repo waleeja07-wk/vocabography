@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", "Georgia", serif;
+  --font-body: "Source Serif 4", "Georgia", serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
+
+  --color-ink-950: #0e1712;
+  --color-ink-900: #14201c;
+  --color-ink-800: #1c2b25;
+  --color-ink-700: #263a32;
+
+  --color-paper-50: #fbf8f0;
+  --color-paper-100: #f3ecd9;
+  --color-paper-200: #e8e2d0;
+  --color-paper-300: #dcd3ba;
+
+  --color-moss-400: #7ea583;
+  --color-moss-500: #5b8266;
+  --color-moss-600: #446b50;
+  --color-moss-700: #35543f;
+
+  --color-rust-400: #c06a45;
+  --color-rust-500: #a64b2a;
+  --color-rust-600: #863b20;
+
+  --color-gold-400: #ddb84a;
+  --color-gold-500: #c9a227;
+  --color-gold-600: #a3841e;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ink-900);
+  }
+  body {
+    @apply font-body text-paper-100 antialiased;
+    background-color: var(--color-ink-900);
+    background-image:
+      radial-gradient(ellipse at top left, rgba(91, 130, 102, 0.08), transparent 55%),
+      radial-gradient(ellipse at bottom right, rgba(166, 75, 42, 0.06), transparent 55%);
+    min-height: 100vh;
+  }
+}
+
+@layer utilities {
+  .paper-card {
+    background-color: var(--color-paper-200);
+    color: var(--color-ink-950);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.4) inset,
+      0 18px 30px -14px rgba(0, 0, 0, 0.55),
+      0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  .punch-hole {
+    background: radial-gradient(circle at center, var(--color-ink-900) 0 40%, transparent 41%);
+  }
+
+  .perforated-edge {
+    background-image: repeating-linear-gradient(
+      to right,
+      rgba(14, 23, 18, 0.35) 0,
+      rgba(14, 23, 18, 0.35) 6px,
+      transparent 6px,
+      transparent 13px
+    );
+  }
+
+  .stamp {
+    font-family: var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+}
