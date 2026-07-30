@@ -1,8 +1,9 @@
 import { useWords } from './hooks/useWords';
 import { AddWordForm } from './components/AddWordForm';
+import { HistoryList } from './components/HistoryList';
 
 function App() {
-  const { addWord } = useWords();
+  const { words, addWord, deleteWord } = useWords();
 
   return (
     <div className="min-h-screen px-4 py-10 sm:py-16 flex flex-col items-center gap-10">
@@ -16,6 +17,7 @@ function App() {
       </header>
 
       <AddWordForm onSave={addWord} />
+      <HistoryList words={words} onDelete={deleteWord} />
     </div>
   );
 }
