@@ -24,8 +24,8 @@ export function NavBar({
   onOpenSettings,
 }: NavBarProps) {
   return (
-    <nav className="w-full max-w-xl">
-      <div className="flex items-center gap-1.5 sm:gap-2 rounded-full bg-page-surface/70 p-1.5 shadow-inner">
+    <nav>
+      <div className="flex items-center gap-1 sm:gap-1.5 rounded-full bg-page-surface/70 p-1.5 shadow-inner">
         <NavItem
           label="Home"
           active={activeTab === 'home'}
