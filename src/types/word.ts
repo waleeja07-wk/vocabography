@@ -66,8 +66,4 @@ export type ThemeMode = 'light' | 'dark';
 /** User preferences persisted separately from word data. */
 export interface AppSettings {
   theme: ThemeMode;
-  /** Anthropic API key used for the optional AI sentence check. Stored locally only. */
-  anthropicApiKey: string | null;
-  /** Whether the AI sentence check is turned on. */
-  aiSentenceCheckEnabled: boolean;
 }

@@ -10,7 +10,6 @@ interface NavBarProps {
   quizPoints: number;
   theme: ThemeMode;
   onToggleTheme: () => void;
-  onOpenSettings: () => void;
 }
 
 export function NavBar({
@@ -21,7 +20,6 @@ export function NavBar({
   quizPoints,
   theme,
   onToggleTheme,
-  onOpenSettings,
 }: NavBarProps) {
   return (
     <nav>
@@ -62,16 +60,6 @@ export function NavBar({
             aria-label="Toggle theme"
           >
             {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="flex h-8 w-8 items-center justify-center rounded-full
-              text-page-fg/70 hover:text-page-fg hover:bg-page-fg/10 transition-colors"
-            title="Settings"
-            aria-label="Open settings"
-          >
-            ⚙️
           </button>
         </div>
       </div>

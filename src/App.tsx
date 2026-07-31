@@ -9,18 +9,16 @@ import { ReviewQuiz } from './components/ReviewQuiz';
 import { NavBar, type AppTab } from './components/NavBar';
 import { ActivityHeatmap } from './components/ActivityHeatmap';
 import { QuizScorePanel } from './components/QuizScorePanel';
-import { SettingsModal } from './components/SettingsModal';
 
 function App() {
   const { words, streak, quizStats, addWord, deleteWord, recordReviewResult } = useWords();
   const { dueWords, hasDueWords } = useReviewQueue(words);
   const displayStreak = useStreak(streak);
-  const { settings, toggleTheme, updateApiKey, disableAiCheck, setAiCheckEnabled } = useSettings();
+  const { settings, toggleTheme } = useSettings();
 
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [quizOpen, setQuizOpen] = useState(false);
   const [heatmapOpen, setHeatmapOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Automatically surface the quiz the moment there are words due for
   // review — the whole point of vocabography's spaced repetition is that
@@ -44,7 +42,6 @@ function App() {
             quizPoints={quizStats.totalPoints}
             theme={settings.theme}
             onToggleTheme={toggleTheme}
-            onOpenSettings={() => setSettingsOpen(true)}
           />
         </div>
       </div>
@@ -60,14 +57,7 @@ function App() {
       </header>
 
       <main className="w-full px-4 py-8 sm:py-10 flex flex-col items-center gap-8">
-        {activeTab === 'home' && (
-          <AddWordForm
-            onSave={addWord}
-            aiCheckEnabled={settings.aiSentenceCheckEnabled}
-            apiKey={settings.anthropicApiKey}
-            onAiCheckAuthFailure={disableAiCheck}
-          />
-        )}
+        {activeTab === 'home' && <AddWordForm onSave={addWord} />}
 
         {activeTab === 'collection' && <HistoryList words={words} onDelete={deleteWord} />}
 
@@ -90,16 +80,6 @@ function App() {
 
       {heatmapOpen && (
         <ActivityHeatmap words={words} streak={streak} onClose={() => setHeatmapOpen(false)} />
-      )}
-
-      {settingsOpen && (
-        <SettingsModal
-          currentApiKey={settings.anthropicApiKey}
-          aiCheckEnabled={settings.aiSentenceCheckEnabled}
-          onSave={updateApiKey}
-          onSetAiCheckEnabled={setAiCheckEnabled}
-          onClose={() => setSettingsOpen(false)}
-        />
       )}
     </div>
   );
