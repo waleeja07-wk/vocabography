@@ -215,9 +215,14 @@ export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps
             )}
 
             {!aiCheckEnabled && (
-              <p className="text-xs text-ink-900/40">
-                AI sentence check is off — add an API key in Settings to enable it.
-              </p>
+              <div className="rounded-sm border-l-4 border-gold-500 bg-gold-500/10 px-4 py-3">
+                <p className="text-sm font-medium text-ink-950/80">
+                  AI sentence check is off — sentences will save without review.
+                </p>
+                <p className="text-xs text-ink-950/60 mt-1">
+                  Add an Anthropic API key in ⚙️ Settings (top bar) to turn it on.
+                </p>
+              </div>
             )}
 
             <div className="flex items-center gap-3 flex-wrap">

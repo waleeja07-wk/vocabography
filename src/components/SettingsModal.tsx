@@ -38,11 +38,23 @@ export function SettingsModal({ currentApiKey, onSave, onClose }: SettingsModalP
           <p className="stamp text-ink-950/50 text-xs uppercase mb-1">Settings</p>
           <h2 className="font-display text-xl font-semibold mb-4">AI sentence check</h2>
 
-          <p className="text-sm text-ink-950/70 leading-relaxed mb-4">
+          <p className="text-sm text-ink-950/70 leading-relaxed mb-3">
             Add your own Anthropic API key to have new sentences checked for grammar and
             correct word usage before they're saved. Your key is stored only in this
             browser's local storage and is sent directly to Anthropic's API when you check a
             sentence — never anywhere else.
+          </p>
+
+          <p className="text-xs mb-4">
+            {currentApiKey ? (
+              <span className="text-moss-700 font-medium">
+                ✓ A key is currently saved (ending …{currentApiKey.slice(-4)}) — AI check is on.
+              </span>
+            ) : (
+              <span className="text-ink-950/50">
+                No key saved yet — AI check is off and sentences save without review.
+              </span>
+            )}
           </p>
 
           <label className="block mb-4">
