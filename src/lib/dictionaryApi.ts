@@ -20,6 +20,13 @@ export class WordNotFoundError extends Error {
   }
 }
 
+export class DictionaryUnavailableError extends Error {
+  constructor(status: number) {
+    super(`The dictionary service is temporarily unavailable (status ${status}). Please try again in a moment.`);
+    this.name = 'DictionaryUnavailableError';
+  }
+}
+
 // Shape of the relevant parts of the Free Dictionary API response.
 interface ApiMeaning {
   partOfSpeech: string;
@@ -31,10 +38,38 @@ interface ApiEntry {
   meanings: ApiMeaning[];
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithRetry(url: string, attempts = 2): Promise<Response> {
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const response = await fetch(url);
+      // 5xx means the dictionary server itself is having trouble — worth a
+      // quick retry before giving up, since these are often transient.
+      if (response.status >= 500 && i < attempts - 1) {
+        await sleep(600);
+        continue;
+      }
+      return response;
+    } catch (err) {
+      lastError = err;
+      if (i < attempts - 1) {
+        await sleep(600);
+        continue;
+      }
+    }
+  }
+  throw lastError;
+}
+
 /**
  * Looks up a word using the Free Dictionary API and returns its
  * definitions. Throws WordNotFoundError if the word isn't found,
- * or a generic Error for network/unexpected failures.
+ * DictionaryUnavailableError if the API itself is erroring (e.g. a 502),
+ * or a generic Error for network failures.
  */
 export async function lookupWord(word: string): Promise<DictionaryLookupResult> {
   const trimmed = word.trim().toLowerCase();
@@ -44,7 +79,7 @@ export async function lookupWord(word: string): Promise<DictionaryLookupResult> 
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}/${encodeURIComponent(trimmed)}`);
+    response = await fetchWithRetry(`${API_BASE}/${encodeURIComponent(trimmed)}`);
   } catch (err) {
     console.error('vocabography: dictionary fetch failed', err);
     throw new Error('Could not reach the dictionary. Check your connection and try again.');
@@ -53,6 +88,10 @@ export async function lookupWord(word: string): Promise<DictionaryLookupResult> 
   if (response.status === 404) {
     console.warn(`vocabography: "${trimmed}" returned 404 from the dictionary API`);
     throw new WordNotFoundError(trimmed);
+  }
+  if (response.status >= 500) {
+    console.error(`vocabography: dictionary API returned ${response.status} (server-side issue)`);
+    throw new DictionaryUnavailableError(response.status);
   }
   if (!response.ok) {
     console.error(`vocabography: dictionary lookup failed with status ${response.status}`);

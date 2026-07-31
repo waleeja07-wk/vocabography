@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { lookupWord, WordNotFoundError, type DictionaryLookupResult } from '../lib/dictionaryApi';
+import { lookupWord, WordNotFoundError, DictionaryUnavailableError, type DictionaryLookupResult } from '../lib/dictionaryApi';
 import { checkSentence, SentenceCheckError, type SentenceCheckResult } from '../lib/sentenceCheck';
 
 interface AddWordFormProps {
@@ -37,6 +37,8 @@ export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps
     } catch (err) {
       if (err instanceof WordNotFoundError) {
         setError(`Couldn't find "${word.trim()}" in the dictionary. Check the spelling?`);
+      } else if (err instanceof DictionaryUnavailableError) {
+        setError(`${err.message} This is the dictionary service being briefly down, not a problem with your setup.`);
       } else {
         setError(err instanceof Error ? err.message : 'Something went wrong looking that up.');
       }
