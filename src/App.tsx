@@ -33,17 +33,9 @@ function App() {
 
   return (
     <div className="min-h-screen flex flex-col items-center">
-      <header className="sticky top-0 z-30 w-full bg-page-bg/90 backdrop-blur-sm border-b border-page-fg/10">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-6 py-3">
-          <div className="text-left">
-            <h1 className="font-display text-xl sm:text-2xl font-semibold text-page-fg leading-none">
-              vocabography
-            </h1>
-            <p className="stamp text-page-eyebrow text-[10px] uppercase tracking-[0.15em] mt-0.5">
-              a field journal for words
-            </p>
-          </div>
-
+      {/* Slim sticky top bar — just the nav, pushed to the right edge. */}
+      <div className="sticky top-0 z-30 w-full bg-page-bg/90 backdrop-blur-sm border-b border-page-fg/10">
+        <div className="w-full flex items-center justify-end px-3 sm:px-6 py-2.5">
           <NavBar
             activeTab={activeTab}
             onTabChange={setActiveTab}
@@ -55,9 +47,19 @@ function App() {
             onOpenSettings={() => setSettingsOpen(true)}
           />
         </div>
+      </div>
+
+      {/* Big centered title/tagline, back in its original spot. */}
+      <header className="text-center flex flex-col items-center gap-1 pt-10 sm:pt-14 pb-2 px-4">
+        <p className="stamp text-page-eyebrow text-xs uppercase tracking-[0.2em] mb-1">
+          a personal field journal for words
+        </p>
+        <h1 className="font-display text-4xl sm:text-5xl font-semibold text-page-fg">
+          vocabography
+        </h1>
       </header>
 
-      <main className="w-full px-4 py-8 sm:py-12 flex flex-col items-center gap-8">
+      <main className="w-full px-4 py-8 sm:py-10 flex flex-col items-center gap-8">
         {activeTab === 'home' && (
           <AddWordForm
             onSave={addWord}

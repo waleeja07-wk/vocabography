@@ -46,13 +46,16 @@ export async function lookupWord(word: string): Promise<DictionaryLookupResult> 
   try {
     response = await fetch(`${API_BASE}/${encodeURIComponent(trimmed)}`);
   } catch (err) {
+    console.error('vocabography: dictionary fetch failed', err);
     throw new Error('Could not reach the dictionary. Check your connection and try again.');
   }
 
   if (response.status === 404) {
+    console.warn(`vocabography: "${trimmed}" returned 404 from the dictionary API`);
     throw new WordNotFoundError(trimmed);
   }
   if (!response.ok) {
+    console.error(`vocabography: dictionary lookup failed with status ${response.status}`);
     throw new Error(`Dictionary lookup failed (status ${response.status}).`);
   }
 
