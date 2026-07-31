@@ -1,15 +1,26 @@
 import { useEffect, useState } from 'react';
 import { useWords } from './hooks/useWords';
 import { useReviewQueue } from './hooks/useReviewQueue';
+import { useStreak } from './hooks/useStreak';
+import { useSettings } from './hooks/useSettings';
 import { AddWordForm } from './components/AddWordForm';
 import { HistoryList } from './components/HistoryList';
-import { StreakBadge } from './components/StreakBadge';
 import { ReviewQuiz } from './components/ReviewQuiz';
+import { NavBar, type AppTab } from './components/NavBar';
+import { ActivityHeatmap } from './components/ActivityHeatmap';
+import { QuizScorePanel } from './components/QuizScorePanel';
+import { SettingsModal } from './components/SettingsModal';
 
 function App() {
-  const { words, streak, addWord, deleteWord, recordReviewResult } = useWords();
+  const { words, streak, quizStats, addWord, deleteWord, recordReviewResult } = useWords();
   const { dueWords, hasDueWords } = useReviewQueue(words);
+  const displayStreak = useStreak(streak);
+  const { settings, toggleTheme, updateApiKey } = useSettings();
+
+  const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [quizOpen, setQuizOpen] = useState(false);
+  const [heatmapOpen, setHeatmapOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Automatically surface the quiz the moment there are words due for
   // review — the whole point of vocabography's spaced repetition is that
@@ -21,38 +32,66 @@ function App() {
   }, [hasDueWords]);
 
   return (
-    <div className="min-h-screen px-4 py-10 sm:py-16 flex flex-col items-center gap-10">
-      <header className="text-center flex flex-col items-center gap-4">
-        <p className="stamp text-moss-400 text-xs uppercase tracking-[0.2em] mb-1">
-          a personal field journal for words
-        </p>
-        <h1 className="font-display text-4xl sm:text-5xl font-semibold text-paper-100">
-          vocabography
-        </h1>
-        <div className="flex items-center gap-3">
-          <StreakBadge streak={streak} />
-          {dueWords.length > 0 && !quizOpen && (
-            <button
-              type="button"
-              onClick={() => setQuizOpen(true)}
-              className="stamp text-xs uppercase tracking-wide text-paper-100/60
-                border border-paper-100/20 rounded-full px-3 py-2
-                hover:text-paper-100 hover:border-paper-100/40 transition-colors"
-            >
-              {dueWords.length} due for review
-            </button>
-          )}
+    <div className="min-h-screen px-4 py-8 sm:py-12 flex flex-col items-center gap-8">
+      <header className="text-center flex flex-col items-center gap-6 w-full">
+        <div>
+          <p className="stamp text-page-eyebrow text-xs uppercase tracking-[0.2em] mb-1">
+            a personal field journal for words
+          </p>
+          <h1 className="font-display text-4xl sm:text-5xl font-semibold text-page-fg">
+            vocabography
+          </h1>
         </div>
+
+        <NavBar
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          currentStreak={displayStreak.current}
+          onOpenStreak={() => setHeatmapOpen(true)}
+          quizPoints={quizStats.totalPoints}
+          theme={settings.theme}
+          onToggleTheme={toggleTheme}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
       </header>
 
-      <AddWordForm onSave={addWord} />
-      <HistoryList words={words} onDelete={deleteWord} />
+      <main className="w-full flex flex-col items-center gap-8">
+        {activeTab === 'home' && (
+          <AddWordForm
+            onSave={addWord}
+            aiCheckEnabled={settings.aiSentenceCheckEnabled}
+            apiKey={settings.anthropicApiKey}
+          />
+        )}
+
+        {activeTab === 'collection' && <HistoryList words={words} onDelete={deleteWord} />}
+
+        {activeTab === 'quiz' && (
+          <QuizScorePanel
+            quizStats={quizStats}
+            dueCount={dueWords.length}
+            onStartReview={() => setQuizOpen(true)}
+          />
+        )}
+      </main>
 
       {quizOpen && dueWords.length > 0 && (
         <ReviewQuiz
           dueWords={dueWords}
           onAnswer={recordReviewResult}
           onClose={() => setQuizOpen(false)}
+        />
+      )}
+
+      {heatmapOpen && (
+        <ActivityHeatmap words={words} streak={streak} onClose={() => setHeatmapOpen(false)} />
+      )}
+
+      {settingsOpen && (
+        <SettingsModal
+          currentApiKey={settings.anthropicApiKey}
+          onSave={updateApiKey}
+          onClose={() => setSettingsOpen(false)}
         />
       )}
     </div>
