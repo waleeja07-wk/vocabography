@@ -9,6 +9,15 @@ export interface SentenceCheckResult {
 
 export class SentenceCheckError extends Error {}
 
+/**
+ * Thrown specifically for auth or billing failures (invalid key, expired
+ * key, insufficient credit balance) — the kind of error that will keep
+ * happening on every retry until the person updates their key or billing,
+ * as opposed to a one-off network blip. Callers use this to auto-disable
+ * the AI check rather than leaving the person stuck unable to save.
+ */
+export class SentenceCheckAuthError extends SentenceCheckError {}
+
 const MODEL = 'claude-haiku-4-5-20251001';
 
 const SYSTEM_PROMPT = `You are a concise, encouraging writing tutor inside a vocabulary journal app.
@@ -65,9 +74,25 @@ export async function checkSentence(
   }
 
   if (response.status === 401) {
-    throw new SentenceCheckError('That API key was rejected. Double-check it in Settings.');
+    throw new SentenceCheckAuthError('That API key was rejected. Double-check it in Settings.');
   }
   if (!response.ok) {
+    // Insufficient credit / billing issues typically come back as 400 or 403
+    // with a message mentioning "credit balance", "billing", or "quota" —
+    // treat those the same as an auth failure since they won't resolve on
+    // their own without the person taking action outside this app.
+    let bodyText = '';
+    try {
+      bodyText = await response.text();
+    } catch {
+      // ignore — we'll just fall back to a generic message below
+    }
+    const isBillingIssue = /credit balance|billing|quota|insufficient/i.test(bodyText);
+    if (isBillingIssue) {
+      throw new SentenceCheckAuthError(
+        'Your Anthropic account is out of credit (or billing needs attention).',
+      );
+    }
     throw new SentenceCheckError(`AI check failed (status ${response.status}).`);
   }
 

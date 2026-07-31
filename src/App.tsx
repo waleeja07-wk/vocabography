@@ -15,7 +15,7 @@ function App() {
   const { words, streak, quizStats, addWord, deleteWord, recordReviewResult } = useWords();
   const { dueWords, hasDueWords } = useReviewQueue(words);
   const displayStreak = useStreak(streak);
-  const { settings, toggleTheme, updateApiKey } = useSettings();
+  const { settings, toggleTheme, updateApiKey, disableAiCheck, setAiCheckEnabled } = useSettings();
 
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [quizOpen, setQuizOpen] = useState(false);
@@ -65,6 +65,7 @@ function App() {
             onSave={addWord}
             aiCheckEnabled={settings.aiSentenceCheckEnabled}
             apiKey={settings.anthropicApiKey}
+            onAiCheckAuthFailure={disableAiCheck}
           />
         )}
 
@@ -94,7 +95,9 @@ function App() {
       {settingsOpen && (
         <SettingsModal
           currentApiKey={settings.anthropicApiKey}
+          aiCheckEnabled={settings.aiSentenceCheckEnabled}
           onSave={updateApiKey}
+          onSetAiCheckEnabled={setAiCheckEnabled}
           onClose={() => setSettingsOpen(false)}
         />
       )}

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { loadSettings, setTheme as persistTheme, setApiKey as persistApiKey } from '../lib/settings';
+import {
+  loadSettings,
+  setTheme as persistTheme,
+  setApiKey as persistApiKey,
+  disableAiCheck as persistDisableAiCheck,
+  setAiSentenceCheckEnabled as persistSetAiCheckEnabled,
+} from '../lib/settings';
 import type { ThemeMode } from '../types/word';
 
 export function useSettings() {
@@ -20,5 +26,15 @@ export function useSettings() {
     setSettings((prev) => persistApiKey(prev, key));
   }, []);
 
-  return { settings, toggleTheme, updateApiKey };
+  /** Turns the AI check off without discarding the saved key — used after
+   * an auth/billing failure so the person isn't stuck unable to save. */
+  const disableAiCheck = useCallback(() => {
+    setSettings((prev) => persistDisableAiCheck(prev));
+  }, []);
+
+  const setAiCheckEnabled = useCallback((enabled: boolean) => {
+    setSettings((prev) => persistSetAiCheckEnabled(prev, enabled));
+  }, []);
+
+  return { settings, toggleTheme, updateApiKey, disableAiCheck, setAiCheckEnabled };
 }

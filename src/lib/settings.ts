@@ -51,3 +51,13 @@ export function setAiSentenceCheckEnabled(settings: AppSettings, enabled: boolea
   saveSettings(updated);
   return updated;
 }
+
+/**
+ * Turns the AI check off without discarding the saved key — used when a
+ * check fails for auth/billing reasons, so the person isn't stuck unable
+ * to save. They can flip it back on from Settings once billing/the key
+ * is sorted, without having to re-paste the key.
+ */
+export function disableAiCheck(settings: AppSettings): AppSettings {
+  return setAiSentenceCheckEnabled(settings, false);
+}

@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { lookupWord, WordNotFoundError, DictionaryUnavailableError, type DictionaryLookupResult } from '../lib/dictionaryApi';
-import { checkSentence, SentenceCheckError, type SentenceCheckResult } from '../lib/sentenceCheck';
+import { checkSentence, SentenceCheckError, SentenceCheckAuthError, type SentenceCheckResult } from '../lib/sentenceCheck';
 
 interface AddWordFormProps {
   onSave: (params: { word: string; sentence: string; lookup: DictionaryLookupResult }) => void;
   aiCheckEnabled: boolean;
   apiKey: string | null;
+  /** Called when a check fails for auth/billing reasons — the app should
+   * turn the AI check off so the person isn't stuck unable to save. */
+  onAiCheckAuthFailure: () => void;
 }
 
 type Stage = 'lookup' | 'compose';
 type CheckStatus = 'idle' | 'checking' | 'approved' | 'needs-revision' | 'error';
 
-export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps) {
+export function AddWordForm({ onSave, aiCheckEnabled, apiKey, onAiCheckAuthFailure }: AddWordFormProps) {
   const [stage, setStage] = useState<Stage>('lookup');
   const [word, setWord] = useState('');
   const [sentence, setSentence] = useState('');
@@ -22,6 +25,7 @@ export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps
   const [checkStatus, setCheckStatus] = useState<CheckStatus>('idle');
   const [checkResult, setCheckResult] = useState<SentenceCheckResult | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
+  const [authFallbackNotice, setAuthFallbackNotice] = useState<string | null>(null);
 
   const requiresCheck = aiCheckEnabled && Boolean(apiKey);
 
@@ -66,10 +70,22 @@ export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps
       setCheckResult(result);
       setCheckStatus(result.isGood ? 'approved' : 'needs-revision');
     } catch (err) {
-      setCheckStatus('error');
-      setCheckError(
-        err instanceof SentenceCheckError ? err.message : 'Something went wrong checking that.',
-      );
+      if (err instanceof SentenceCheckAuthError) {
+        // Won't resolve by retrying — turn the check off so they're not
+        // stuck, and let them save this sentence directly right now.
+        onAiCheckAuthFailure();
+        setAuthFallbackNotice(
+          `${err.message} AI sentence check has been turned off automatically — you can save this sentence directly, and re-enable the check later from Settings once it's sorted.`,
+        );
+        setCheckStatus('idle');
+        setCheckResult(null);
+        setCheckError(null);
+      } else {
+        setCheckStatus('error');
+        setCheckError(
+          err instanceof SentenceCheckError ? err.message : 'Something went wrong checking that.',
+        );
+      }
     }
   }
 
@@ -92,6 +108,7 @@ export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps
     setCheckStatus('idle');
     setCheckResult(null);
     setCheckError(null);
+    setAuthFallbackNotice(null);
   }
 
   function handleReset() {
@@ -102,6 +119,7 @@ export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps
     setCheckStatus('idle');
     setCheckResult(null);
     setCheckError(null);
+    setAuthFallbackNotice(null);
   }
 
   const canSave = Boolean(sentence.trim()) && (!requiresCheck || checkStatus === 'approved');
@@ -214,7 +232,13 @@ export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps
               <p className="text-sm text-rust-600 border-l-2 border-rust-500 pl-3">{checkError}</p>
             )}
 
-            {!aiCheckEnabled && (
+            {authFallbackNotice && (
+              <div className="rounded-sm border-l-4 border-rust-500 bg-rust-500/10 px-4 py-3 animate-[fadeIn_0.2s_ease]">
+                <p className="text-sm text-ink-950/80">{authFallbackNotice}</p>
+              </div>
+            )}
+
+            {!aiCheckEnabled && !authFallbackNotice && (
               <div className="rounded-sm border-l-4 border-gold-500 bg-gold-500/10 px-4 py-3">
                 <p className="text-sm font-medium text-ink-950/80">
                   AI sentence check is off — sentences will save without review.

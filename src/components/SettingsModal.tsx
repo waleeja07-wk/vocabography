@@ -2,11 +2,19 @@ import { useState } from 'react';
 
 interface SettingsModalProps {
   currentApiKey: string | null;
+  aiCheckEnabled: boolean;
   onSave: (key: string | null) => void;
+  onSetAiCheckEnabled: (enabled: boolean) => void;
   onClose: () => void;
 }
 
-export function SettingsModal({ currentApiKey, onSave, onClose }: SettingsModalProps) {
+export function SettingsModal({
+  currentApiKey,
+  aiCheckEnabled,
+  onSave,
+  onSetAiCheckEnabled,
+  onClose,
+}: SettingsModalProps) {
   const [value, setValue] = useState(currentApiKey ?? '');
 
   function handleSave() {
@@ -45,17 +53,33 @@ export function SettingsModal({ currentApiKey, onSave, onClose }: SettingsModalP
             sentence — never anywhere else.
           </p>
 
-          <p className="text-xs mb-4">
-            {currentApiKey ? (
-              <span className="text-moss-700 font-medium">
-                ✓ A key is currently saved (ending …{currentApiKey.slice(-4)}) — AI check is on.
-              </span>
-            ) : (
+          <div className="text-xs mb-4">
+            {!currentApiKey && (
               <span className="text-ink-950/50">
                 No key saved yet — AI check is off and sentences save without review.
               </span>
             )}
-          </p>
+            {currentApiKey && aiCheckEnabled && (
+              <span className="text-moss-700 font-medium">
+                ✓ A key is currently saved (ending …{currentApiKey.slice(-4)}) — AI check is on.
+              </span>
+            )}
+            {currentApiKey && !aiCheckEnabled && (
+              <div className="rounded-sm border-l-4 border-gold-500 bg-gold-500/10 px-3 py-2">
+                <p className="text-ink-950/80 font-medium">
+                  A key is saved (ending …{currentApiKey.slice(-4)}), but the check was turned
+                  off automatically after a failed request — likely a billing or key issue.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onSetAiCheckEnabled(true)}
+                  className="mt-1.5 font-medium text-moss-700 hover:text-moss-600 transition-colors"
+                >
+                  Re-enable AI check
+                </button>
+              </div>
+            )}
+          </div>
 
           <label className="block mb-4">
             <span className="text-sm font-medium text-ink-900/80">Anthropic API key</span>
