@@ -1,19 +1,29 @@
 import { useState } from 'react';
 import { lookupWord, WordNotFoundError, type DictionaryLookupResult } from '../lib/dictionaryApi';
+import { checkSentence, SentenceCheckError, type SentenceCheckResult } from '../lib/sentenceCheck';
 
 interface AddWordFormProps {
   onSave: (params: { word: string; sentence: string; lookup: DictionaryLookupResult }) => void;
+  aiCheckEnabled: boolean;
+  apiKey: string | null;
 }
 
 type Stage = 'lookup' | 'compose';
+type CheckStatus = 'idle' | 'checking' | 'approved' | 'needs-revision' | 'error';
 
-export function AddWordForm({ onSave }: AddWordFormProps) {
+export function AddWordForm({ onSave, aiCheckEnabled, apiKey }: AddWordFormProps) {
   const [stage, setStage] = useState<Stage>('lookup');
   const [word, setWord] = useState('');
   const [sentence, setSentence] = useState('');
   const [lookup, setLookup] = useState<DictionaryLookupResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [checkStatus, setCheckStatus] = useState<CheckStatus>('idle');
+  const [checkResult, setCheckResult] = useState<SentenceCheckResult | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
+
+  const requiresCheck = aiCheckEnabled && Boolean(apiKey);
 
   async function handleLookup(e: React.FormEvent) {
     e.preventDefault();
@@ -35,14 +45,51 @@ export function AddWordForm({ onSave }: AddWordFormProps) {
     }
   }
 
+  function handleSentenceChange(value: string) {
+    setSentence(value);
+    // Any edit invalidates a previous AI check — they'll need to re-check.
+    if (checkStatus !== 'idle') {
+      setCheckStatus('idle');
+      setCheckResult(null);
+      setCheckError(null);
+    }
+  }
+
+  async function handleCheckSentence() {
+    if (!apiKey || !sentence.trim()) return;
+    setCheckStatus('checking');
+    setCheckError(null);
+    try {
+      const result = await checkSentence(apiKey, word.trim(), sentence.trim());
+      setCheckResult(result);
+      setCheckStatus(result.isGood ? 'approved' : 'needs-revision');
+    } catch (err) {
+      setCheckStatus('error');
+      setCheckError(
+        err instanceof SentenceCheckError ? err.message : 'Something went wrong checking that.',
+      );
+    }
+  }
+
+  function applySuggestion() {
+    if (checkResult?.suggestion) {
+      setSentence(checkResult.suggestion);
+      setCheckStatus('approved');
+    }
+  }
+
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!lookup || !sentence.trim()) return;
+    if (requiresCheck && checkStatus !== 'approved') return;
     onSave({ word, sentence, lookup });
     setWord('');
     setSentence('');
     setLookup(null);
     setStage('lookup');
+    setCheckStatus('idle');
+    setCheckResult(null);
+    setCheckError(null);
   }
 
   function handleReset() {
@@ -50,7 +97,12 @@ export function AddWordForm({ onSave }: AddWordFormProps) {
     setLookup(null);
     setSentence('');
     setError(null);
+    setCheckStatus('idle');
+    setCheckResult(null);
+    setCheckError(null);
   }
+
+  const canSave = Boolean(sentence.trim()) && (!requiresCheck || checkStatus === 'approved');
 
   return (
     <div className="paper-card rounded-sm relative w-full max-w-xl overflow-hidden">
@@ -122,7 +174,7 @@ export function AddWordForm({ onSave }: AddWordFormProps) {
               <textarea
                 autoFocus
                 value={sentence}
-                onChange={(e) => setSentence(e.target.value)}
+                onChange={(e) => handleSentenceChange(e.target.value)}
                 placeholder={`Write a sentence using "${word.trim()}"…`}
                 rows={3}
                 className="mt-1 w-full rounded-sm border border-ink-900/15 bg-paper-50 px-4 py-2.5
@@ -132,20 +184,71 @@ export function AddWordForm({ onSave }: AddWordFormProps) {
               />
             </label>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="submit"
-                disabled={!sentence.trim()}
-                className="relative inline-flex items-center justify-center gap-2
-                  rounded-sm bg-rust-500 px-6 py-2.5 font-medium text-paper-50
-                  shadow-[0_4px_0_0_var(--color-rust-600)]
-                  transition-all duration-150
-                  hover:translate-y-[1px] hover:shadow-[0_3px_0_0_var(--color-rust-600)]
-                  active:translate-y-[3px] active:shadow-none
-                  disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_4px_0_0_var(--color-rust-600)]"
-              >
-                File this word away
-              </button>
+            {requiresCheck && checkStatus === 'needs-revision' && checkResult && (
+              <div className="rounded-sm border-l-4 border-rust-500 bg-rust-500/10 px-4 py-3 animate-[fadeIn_0.2s_ease]">
+                <p className="text-sm text-rust-600 font-medium">{checkResult.feedback}</p>
+                {checkResult.suggestion && (
+                  <div className="mt-2">
+                    <p className="text-sm text-ink-950/70 italic">“{checkResult.suggestion}”</p>
+                    <button
+                      type="button"
+                      onClick={applySuggestion}
+                      className="mt-1 text-xs font-medium text-moss-700 hover:text-moss-600 transition-colors"
+                    >
+                      Use this suggestion
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {requiresCheck && checkStatus === 'approved' && (
+              <p className="text-sm text-moss-700 border-l-2 border-moss-500 pl-3 animate-[fadeIn_0.2s_ease]">
+                ✓ {checkResult?.feedback || 'Looks good — ready to file.'}
+              </p>
+            )}
+
+            {requiresCheck && checkStatus === 'error' && checkError && (
+              <p className="text-sm text-rust-600 border-l-2 border-rust-500 pl-3">{checkError}</p>
+            )}
+
+            {!aiCheckEnabled && (
+              <p className="text-xs text-ink-900/40">
+                AI sentence check is off — add an API key in Settings to enable it.
+              </p>
+            )}
+
+            <div className="flex items-center gap-3 flex-wrap">
+              {requiresCheck && checkStatus !== 'approved' ? (
+                <button
+                  type="button"
+                  onClick={handleCheckSentence}
+                  disabled={!sentence.trim() || checkStatus === 'checking'}
+                  className="relative inline-flex items-center justify-center gap-2
+                    rounded-sm bg-moss-600 px-6 py-2.5 font-medium text-paper-50
+                    shadow-[0_4px_0_0_var(--color-moss-700)]
+                    transition-all duration-150
+                    hover:translate-y-[1px] hover:shadow-[0_3px_0_0_var(--color-moss-700)]
+                    active:translate-y-[3px] active:shadow-none
+                    disabled:opacity-50"
+                >
+                  {checkStatus === 'checking' ? 'Checking…' : 'Check my sentence'}
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!canSave}
+                  className="relative inline-flex items-center justify-center gap-2
+                    rounded-sm bg-rust-500 px-6 py-2.5 font-medium text-paper-50
+                    shadow-[0_4px_0_0_var(--color-rust-600)]
+                    transition-all duration-150
+                    hover:translate-y-[1px] hover:shadow-[0_3px_0_0_var(--color-rust-600)]
+                    active:translate-y-[3px] active:shadow-none
+                    disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_4px_0_0_var(--color-rust-600)]"
+                >
+                  File this word away
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleReset}
