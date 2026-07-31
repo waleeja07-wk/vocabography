@@ -7,10 +7,11 @@ import {
   updateWord as updateWordInStore,
   deleteWord as deleteWordFromStore,
   updateStreak as updateStreakInStore,
+  updateQuizStats as updateQuizStatsInStore,
   getWordsSortedByRecency,
   generateId,
 } from '../lib/storage';
-import { createInitialReviewState, applyReviewResult } from '../lib/spacedRepetition';
+import { createInitialReviewState, applyReviewResult, calculatePoints } from '../lib/spacedRepetition';
 import { recordWordLoggedToday } from '../lib/streak';
 import { todayISODate } from '../lib/dateUtils';
 import type { DictionaryLookupResult } from '../lib/dictionaryApi';
@@ -51,12 +52,15 @@ export function useWords() {
   }, []);
 
   const recordReviewResult = useCallback((id: string, wasCorrect: boolean) => {
-    setData((prev) =>
-      updateWordInStore(prev, id, (w) => ({
-        ...w,
-        review: applyReviewResult(w.review, wasCorrect),
-      })),
-    );
+    setData((prev) => {
+      const target = prev.words.find((w) => w.id === id);
+      if (!target) return prev;
+      const updatedReview = applyReviewResult(target.review, wasCorrect);
+      const points = calculatePoints(updatedReview.intervalDays, wasCorrect);
+
+      const withWord = updateWordInStore(prev, id, (w) => ({ ...w, review: updatedReview }));
+      return updateQuizStatsInStore(withWord, wasCorrect, points);
+    });
   }, []);
 
   const refresh = useCallback(() => {
@@ -66,6 +70,7 @@ export function useWords() {
   return {
     words: wordsByRecency,
     streak: data.streak,
+    quizStats: data.quizStats,
     addWord,
     deleteWord,
     recordReviewResult,

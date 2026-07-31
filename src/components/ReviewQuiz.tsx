@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { LoggedWord } from '../types/word';
-import { buildBlankedSentence } from '../lib/spacedRepetition';
+import { buildBlankedSentence, applyReviewResult, calculatePoints } from '../lib/spacedRepetition';
 
 interface ReviewQuizProps {
   dueWords: LoggedWord[];
@@ -8,7 +8,7 @@ interface ReviewQuizProps {
   onClose: () => void;
 }
 
-type Feedback = { wasCorrect: boolean; correctAnswer: string } | null;
+type Feedback = { wasCorrect: boolean; correctAnswer: string; pointsEarned: number } | null;
 
 export function ReviewQuiz({ dueWords, onAnswer, onClose }: ReviewQuizProps) {
   const [index, setIndex] = useState(0);
@@ -29,7 +29,9 @@ export function ReviewQuiz({ dueWords, onAnswer, onClose }: ReviewQuizProps) {
     e.preventDefault();
     if (feedback) return;
     const wasCorrect = guess.trim().toLowerCase() === current.word.toLowerCase();
-    setFeedback({ wasCorrect, correctAnswer: current.word });
+    const projectedReview = applyReviewResult(current.review, wasCorrect);
+    const pointsEarned = calculatePoints(projectedReview.intervalDays, wasCorrect);
+    setFeedback({ wasCorrect, correctAnswer: current.word, pointsEarned });
     onAnswer(current.id, wasCorrect);
   }
 
@@ -115,7 +117,9 @@ export function ReviewQuiz({ dueWords, onAnswer, onClose }: ReviewQuizProps) {
                 }`}
               >
                 <p className="font-medium">
-                  {feedback.wasCorrect ? 'Correct — nicely filed.' : 'Not quite.'}
+                  {feedback.wasCorrect
+                    ? `Correct — nicely filed. +${feedback.pointsEarned} points`
+                    : 'Not quite.'}
                 </p>
                 <p className="text-sm mt-1 text-ink-950/70">
                   The word was{' '}

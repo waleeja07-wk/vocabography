@@ -41,7 +41,20 @@ export function applyReviewResult(review: ReviewState, wasCorrect: boolean): Rev
   };
 }
 
-/** Returns all logged words that are due for review today (or overdue). */
+const POINTS_BY_INTERVAL: Record<ReviewState['intervalDays'], number> = {
+  3: 10,
+  7: 15,
+  21: 25,
+};
+
+/**
+ * Points awarded for a quiz answer. Correct answers earn more as the word
+ * graduates to longer intervals (harder-won recall is worth more); wrong
+ * answers earn nothing so the score only ever grows.
+ */
+export function calculatePoints(newIntervalDays: ReviewState['intervalDays'], wasCorrect: boolean): number {
+  return wasCorrect ? POINTS_BY_INTERVAL[newIntervalDays] : 0;
+}
 export function getDueWords(words: LoggedWord[]): LoggedWord[] {
   return words
     .filter((w) => isDueOrPast(w.review.nextReviewOn))
