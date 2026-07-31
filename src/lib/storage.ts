@@ -1,4 +1,4 @@
-import type { LoggedWord, VocabographyData, StreakData } from '../types/word';
+import type { LoggedWord, VocabographyData, StreakData, QuizStats } from '../types/word';
 
 const STORAGE_KEY = 'vocabography.data.v1';
 
@@ -8,8 +8,14 @@ const emptyStreak: StreakData = {
   lastLoggedOn: null,
 };
 
+const emptyQuizStats: QuizStats = {
+  totalPoints: 0,
+  correctCount: 0,
+  incorrectCount: 0,
+};
+
 function defaultData(): VocabographyData {
-  return { words: [], streak: { ...emptyStreak } };
+  return { words: [], streak: { ...emptyStreak }, quizStats: { ...emptyQuizStats } };
 }
 
 /** Reads the entire vocabography dataset from localStorage. */
@@ -21,6 +27,7 @@ export function loadData(): VocabographyData {
     return {
       words: Array.isArray(parsed.words) ? parsed.words : [],
       streak: { ...emptyStreak, ...parsed.streak },
+      quizStats: { ...emptyQuizStats, ...parsed.quizStats },
     };
   } catch (err) {
     console.error('vocabography: failed to read from localStorage', err);
@@ -78,6 +85,24 @@ export function deleteWord(data: VocabographyData, wordId: string): Vocabography
 /** Updates the streak data in the dataset and persists it. */
 export function updateStreak(data: VocabographyData, streak: StreakData): VocabographyData {
   const updated: VocabographyData = { ...data, streak };
+  saveData(updated);
+  return updated;
+}
+
+/** Records the result of a quiz answer into the running quiz stats and persists it. */
+export function updateQuizStats(
+  data: VocabographyData,
+  wasCorrect: boolean,
+  pointsEarned: number,
+): VocabographyData {
+  const updated: VocabographyData = {
+    ...data,
+    quizStats: {
+      totalPoints: data.quizStats.totalPoints + pointsEarned,
+      correctCount: data.quizStats.correctCount + (wasCorrect ? 1 : 0),
+      incorrectCount: data.quizStats.incorrectCount + (wasCorrect ? 0 : 1),
+    },
+  };
   saveData(updated);
   return updated;
 }

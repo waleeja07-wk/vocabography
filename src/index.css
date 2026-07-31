@@ -5,6 +5,7 @@
   --font-body: "Source Serif 4", "Georgia", serif;
   --font-mono: "IBM Plex Mono", "Courier New", monospace;
 
+  /* Card ("index card") palette — stays paper-like in both themes. */
   --color-ink-950: #0e1712;
   --color-ink-900: #14201c;
   --color-ink-800: #1c2b25;
@@ -15,6 +16,7 @@
   --color-paper-200: #e8e2d0;
   --color-paper-300: #dcd3ba;
 
+  /* Accents — used in both themes. */
   --color-moss-400: #7ea583;
   --color-moss-500: #5b8266;
   --color-moss-600: #446b50;
@@ -27,19 +29,53 @@
   --color-gold-400: #ddb84a;
   --color-gold-500: #c9a227;
   --color-gold-600: #a3841e;
+
+  /* Semantic page-chrome tokens — these flip between themes. Dark values
+     are the defaults; .theme-light overrides them below. */
+  --color-page-bg: #14201c;
+  --color-page-fg: #f3ecd9;
+  --color-page-eyebrow: #7ea583;
+  --color-page-surface: #1c2b25;
+  --color-page-accent-text: #ddb84a;
+
+  /* Activity heatmap intensities. */
+  --color-heat-0: #1c2b25;
+  --color-heat-1: #2d4a38;
+  --color-heat-2: #3f6a4b;
+  --color-heat-3: #5b8266;
+  --color-heat-4: #7ea583;
+}
+
+/* Light theme overrides — same "journal" identity, warm cream page instead
+   of ink, with cards remaining paper-toned so the signature index-card
+   look reads the same in both themes. */
+.theme-light {
+  --color-page-bg: #f1ead8;
+  --color-page-fg: #201a10;
+  --color-page-eyebrow: #35543f;
+  --color-page-surface: #e3dabf;
+  --color-page-accent-text: #a3841e;
+
+  --color-heat-0: #e3dabf;
+  --color-heat-1: #c9dbc7;
+  --color-heat-2: #a3c4a0;
+  --color-heat-3: #7ea583;
+  --color-heat-4: #5b8266;
 }
 
 @layer base {
   html {
-    background-color: var(--color-ink-900);
+    background-color: var(--color-page-bg);
   }
   body {
-    @apply font-body text-paper-100 antialiased;
-    background-color: var(--color-ink-900);
+    @apply font-body antialiased;
+    background-color: var(--color-page-bg);
+    color: var(--color-page-fg);
     background-image:
       radial-gradient(ellipse at top left, rgba(91, 130, 102, 0.08), transparent 55%),
       radial-gradient(ellipse at bottom right, rgba(166, 75, 42, 0.06), transparent 55%);
     min-height: 100vh;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
   :focus-visible {
     outline: 2px solid var(--color-gold-500);
@@ -77,6 +113,20 @@
   }
 }
 
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.85) rotate(-4deg);
+  }
+  60% {
+    transform: scale(1.05) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
 @layer utilities {
   .paper-card {
     background-color: var(--color-paper-200);
@@ -88,7 +138,8 @@
   }
 
   .punch-hole {
-    background: radial-gradient(circle at center, var(--color-ink-900) 0 40%, transparent 41%);
+    background: radial-gradient(circle at center, var(--color-page-bg) 0 40%, transparent 41%);
+    transition: background 0.25s ease;
   }
 
   .perforated-edge {

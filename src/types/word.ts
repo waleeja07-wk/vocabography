@@ -41,6 +41,7 @@ export interface LoggedWord {
 export interface VocabographyData {
   words: LoggedWord[];
   streak: StreakData;
+  quizStats: QuizStats;
 }
 
 export interface StreakData {
@@ -50,4 +51,23 @@ export interface StreakData {
   longest: number;
   /** ISO date string (yyyy-mm-dd) of the last day a word was logged. */
   lastLoggedOn: string | null;
+}
+
+/** Running totals for the review quiz. */
+export interface QuizStats {
+  /** Total points earned across all quiz answers. */
+  totalPoints: number;
+  correctCount: number;
+  incorrectCount: number;
+}
+
+export type ThemeMode = 'light' | 'dark';
+
+/** User preferences persisted separately from word data. */
+export interface AppSettings {
+  theme: ThemeMode;
+  /** Anthropic API key used for the optional AI sentence check. Stored locally only. */
+  anthropicApiKey: string | null;
+  /** Whether the AI sentence check is turned on. */
+  aiSentenceCheckEnabled: boolean;
 }
