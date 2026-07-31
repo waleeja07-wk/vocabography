@@ -30,8 +30,19 @@
   --color-gold-500: #c9a227;
   --color-gold-600: #a3841e;
 
-  /* Semantic page-chrome tokens — these flip between themes. Dark values
-     are the defaults; .theme-light overrides them below. */
+}
+
+/* Semantic page-chrome + heatmap tokens — these flip between themes.
+   IMPORTANT: these live OUTSIDE the @theme block on purpose. Tailwind v4
+   strips any @theme variable that isn't referenced by a generated utility
+   class (e.g. bg-*, text-*). The heat-* colors are only ever read via
+   inline style={{ backgroundColor: 'var(--color-heat-N)' }}, so Tailwind
+   was tree-shaking their dark-mode defaults out of the compiled CSS —
+   that's why the activity heatmap was invisible in dark mode but worked
+   in light mode (the .theme-light overrides below are hand-written CSS,
+   which Tailwind never touches). Plain :root rules are never tree-shaken,
+   so declaring the dark defaults here guarantees they always ship. */
+:root {
   --color-page-bg: #14201c;
   --color-page-fg: #f3ecd9;
   --color-page-eyebrow: #7ea583;
