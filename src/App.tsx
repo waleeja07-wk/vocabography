@@ -11,7 +11,17 @@ import { ActivityHeatmap } from './components/ActivityHeatmap';
 import { QuizScorePanel } from './components/QuizScorePanel';
 
 function App() {
-  const { words, streak, quizStats, addWord, deleteWord, recordReviewResult } = useWords();
+  const {
+    words,
+    streak,
+    quizStats,
+    loading,
+    error,
+    dismissError,
+    addWord,
+    deleteWord,
+    recordReviewResult,
+  } = useWords();
   const { dueWords, hasDueWords } = useReviewQueue(words);
   const displayStreak = useStreak(streak);
   const { settings, toggleTheme } = useSettings();
@@ -22,12 +32,14 @@ function App() {
 
   // Automatically surface the quiz the moment there are words due for
   // review — the whole point of vocabography's spaced repetition is that
-  // it comes looking for you, rather than waiting to be opened.
+  // it comes looking for you, rather than waiting to be opened. Skipped
+  // while the initial Firestore load is still in flight, since `words`
+  // starts empty and we don't want a false "nothing due" flash to matter.
   useEffect(() => {
-    if (hasDueWords) {
+    if (!loading && hasDueWords) {
       setQuizOpen(true);
     }
-  }, [hasDueWords]);
+  }, [loading, hasDueWords]);
 
   return (
     <div className="min-h-screen flex flex-col items-center">
@@ -57,16 +69,37 @@ function App() {
       </header>
 
       <main className="w-full px-4 py-8 sm:py-10 flex flex-col items-center gap-8">
-        {activeTab === 'home' && <AddWordForm onSave={addWord} />}
+        {error && (
+          <div className="w-full max-w-xl rounded-sm border-l-4 border-rust-500 bg-rust-500/10 px-4 py-3 flex items-start justify-between gap-3">
+            <p className="text-sm text-page-fg/90">{error}</p>
+            <button
+              type="button"
+              onClick={dismissError}
+              className="text-xs text-page-fg/50 hover:text-page-fg/80 transition-colors whitespace-nowrap"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
-        {activeTab === 'collection' && <HistoryList words={words} onDelete={deleteWord} />}
+        {loading ? (
+          <p className="stamp text-page-fg/50 text-sm uppercase tracking-wide py-16">
+            Loading your journal…
+          </p>
+        ) : (
+          <>
+            {activeTab === 'home' && <AddWordForm onSave={addWord} />}
 
-        {activeTab === 'quiz' && (
-          <QuizScorePanel
-            quizStats={quizStats}
-            dueCount={dueWords.length}
-            onStartReview={() => setQuizOpen(true)}
-          />
+            {activeTab === 'collection' && <HistoryList words={words} onDelete={deleteWord} />}
+
+            {activeTab === 'quiz' && (
+              <QuizScorePanel
+                quizStats={quizStats}
+                dueCount={dueWords.length}
+                onStartReview={() => setQuizOpen(true)}
+              />
+            )}
+          </>
         )}
       </main>
 
