@@ -4,7 +4,7 @@ A personal field journal for words, instead of an app pushing a word-of-the-day
 at you, you bring in words you actually encounter (books, conversations, shows)
 and log them yourself.
 
-# Live Site
+## Live Site
 
 🔗 [vocabography.web.app/](https://vocabography.web.app/)
 
@@ -80,7 +80,7 @@ src/
     └── ReviewQuiz.tsx      # Fill-in-the-blank review, auto-popup on due day
 ```
 
-## Getting started Locally
+## Run Locally
 
 1. Install dependencies:
    ```bash
